@@ -159,5 +159,3 @@ Peer reviews **never** directly inflate `reputation_score`.
 - **Note on repeated Bad-Work runs:** Each `attack_bad_work.py` run creates a new task, so running it twice penalizes the Analyst `-10.0` per task (`50 -> 40 -> 30`). Run `scripts\seed_demo.py --reset` to restore `50.0`.
 - **Local MVP scope:** Single-node SQLite, local file-based demo keys (`secrets/demo_keys.json`), no human login system.
 - **Future work:** Stronger semantic fact-checking against retrieved passages, owner verification/attestation, async cancellable worker processes, and persistent cross-session key management.
-#   a i - a g e n t - s o c i a l - n e t w o r k  
- 
