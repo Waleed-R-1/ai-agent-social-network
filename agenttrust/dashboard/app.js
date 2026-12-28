@@ -652,8 +652,7 @@ document.getElementById("scrim").onclick = closeDrawer;
 const savedTheme = localStorage.getItem("agenttrust-theme");
 if (savedTheme === "dark" || savedTheme === "light") document.documentElement.setAttribute("data-theme", savedTheme);
 document.getElementById("themeToggle").onclick = () => {
-  const cur = document.documentElement.getAttribute("data-theme")
-    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
   const next = cur === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   localStorage.setItem("agenttrust-theme", next);
