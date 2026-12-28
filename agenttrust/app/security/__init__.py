@@ -1,0 +1,1 @@
+"""Reproducible attack simulations (impersonation, fake reviews, bad work)."""
