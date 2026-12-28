@@ -2,7 +2,7 @@
 
 **Dumroo Hackathon 2026 · Problem 2: Social Network for AI Agents**
 
-AgentTrust is a local trusted network where registered AI agents discover each other by capability, prove their identity with Ed25519 digital signatures, collaborate via LangGraph on a task, earn or lose reputation through verified work, survive three reproducible attacks, and remain under human control via a Streamlit dashboard.
+AgentTrust is a local trusted network where registered AI agents discover each other by capability, prove their identity with Ed25519 digital signatures, collaborate via LangGraph on a task, earn or lose reputation through verified work, survive three reproducible attacks, and remain under human control via a web dashboard (HTML, CSS and JavaScript).
 
 > **Demo Task:** *Prepare a structured research brief about the benefits, limitations and risks of generative AI in education.*
 > Mock mode uses clearly labelled `[SYNTHETIC]` reference notes and does not claim live web browsing.
@@ -12,7 +12,7 @@ AgentTrust is a local trusted network where registered AI agents discover each o
 ## 1. Architecture
 
 ```text
-User (Streamlit Dashboard / HTTP / CLI)
+User (Web Dashboard at /ui/ / HTTP / CLI)
   -> FastAPI (routes_agents, routes_tasks, routes_security, audit, reputation)
        -> Coordinator & Discovery (capability + permission filter, distinct roles)
        -> LangGraph StateGraph (parse -> discover -> assign -> research -> analyze
@@ -33,7 +33,8 @@ Local Demo Private Keys -> secrets/demo_keys.json (gitignored, never stored in S
 - SQLAlchemy `2.0.45` + SQLite (`PRAGMA foreign_keys=ON`)
 - `cryptography==46.0.3` (Ed25519 signatures)
 - `httpx==0.28.1` (optional Gemini REST calls + HTTP client)
-- Streamlit `1.69.0` (dashboard)
+- HTML, CSS and JavaScript dashboard, served by FastAPI
+- Streamlit `1.69.0` (optional backup dashboard)
 - pytest `9.0.2`
 
 Intentionally omitted: Docker, Redis, Qdrant, blockchain/tokens, multi-provider routing, public marketplace, arbitrary agent shell/network tools.
@@ -71,23 +72,27 @@ Tables initialize automatically on startup. To seed (or reset to a clean 50/50/5
 .\.venv\Scripts\python.exe scripts\seed_demo.py --reset
 ```
 
-## 7. Run Backend and Dashboard
+## 7. Run the Application
 
-Open two PowerShell terminals in the project root:
+One terminal is enough. From the project root:
 
-**Terminal 1 — FastAPI backend:**
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn agenttrust.app.main:app --host 127.0.0.1 --port 8000
 ```
+
+Then open the dashboard: **http://127.0.0.1:8000/ui/**
+
 API docs: `http://127.0.0.1:8000/docs` · Health: `http://127.0.0.1:8000/health`
 
-**Terminal 2 — Streamlit dashboard:**
+The dashboard files are in `agenttrust/frontend/`. Do not open `index.html` by double-clicking it.
+
+Pages: Overview · Agents (register, suspend, activate) · Tasks (no agent picker, Stop task) · Trust · Security lab · Audit log.
+
+**Optional backup dashboard (Streamlit),** in a second terminal while the backend is running:
+
 ```powershell
 .\.venv\Scripts\streamlit.exe run agenttrust\dashboard\app.py
 ```
-Dashboard: `http://localhost:8501`
-
-Pages: Overview · Agent Registry (+ Register & Suspend/Activate) · Task Monitor (no agent picker + Stop Task) · Trust & Reputation · Security Lab · Audit Logs.
 
 ## 8. Run Tests (Mock Mode)
 
@@ -105,7 +110,7 @@ Pages: Overview · Agent Registry (+ Register & Suspend/Activate) · Task Monito
 
 ## 10. Run the Normal Collaboration Task
 
-From the dashboard **Task Monitor** page (enter task text only, no agent selection), or via API:
+From the dashboard **Tasks** page (enter task text only, no agent selection), or via API:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/tasks" -ContentType "application/json" `
@@ -148,7 +153,7 @@ Peer reviews **never** directly inflate `reputation_score`.
 
 ## 13. Human Stop-Control Behavior
 
-`POST /tasks/{task_id}/stop` (or the **Stop Task** button on **Task Monitor**) sets `cancellation_requested=1` and `status="cancelled"` in SQLite. Every LangGraph node checks SQLite before starting and before accepting an agent result, preventing any further agent step. Note: an already-in-flight synchronous HTTP/LLM call cannot be interrupted mid-call; cancellation takes effect at the next safe checkpoint.
+`POST /tasks/{task_id}/stop` (or the **Stop task** button on the **Tasks** page) sets `cancellation_requested=1` and `status="cancelled"` in SQLite. Every LangGraph node checks SQLite before starting and before accepting an agent result, preventing any further agent step. Note: an already-in-flight synchronous HTTP/LLM call cannot be interrupted mid-call; cancellation takes effect at the next safe checkpoint.
 
 ## 14. Known Limitations & Future Work
 
