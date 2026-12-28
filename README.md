@@ -32,9 +32,8 @@ Local Demo Private Keys -> secrets/demo_keys.json (gitignored, never stored in S
 - LangGraph `1.3.6` (workflow orchestration)
 - SQLAlchemy `2.0.45` + SQLite (`PRAGMA foreign_keys=ON`)
 - `cryptography==46.0.3` (Ed25519 signatures)
-- `httpx==0.28.1` (optional Gemini REST calls + HTTP client)
-- HTML, CSS and JavaScript dashboard, served by FastAPI
-- Streamlit `1.69.0` (optional backup dashboard)
+- `httpx==0.28.1` (optional Groq REST calls + HTTP client)
+- HTML, CSS and JavaScript dashboard, served by FastAPI at `/ui/` (no build step)
 - pytest `9.0.2`
 
 Intentionally omitted: Docker, Redis, Qdrant, blockchain/tokens, multi-provider routing, public marketplace, arbitrary agent shell/network tools.
@@ -43,7 +42,7 @@ Intentionally omitted: Docker, Redis, Qdrant, blockchain/tokens, multi-provider 
 
 - Windows PowerShell (or POSIX shell equivalents)
 - Python 3.12+ (tested on Python 3.14.0)
-- No Gemini API key is required for mock mode, tests, or any of the three attacks.
+- No Groq API key is required for mock mode, tests, or any of the three attacks.
 
 ## 4. Installation (from a clean copy)
 
@@ -57,9 +56,9 @@ Copy-Item .env.example .env
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Optional Gemini API key. Leave empty for mock mode. | `""` |
-| `GEMINI_MODEL` | Gemini model name for live mode (`gemini-3-flash-preview` verified live). | `gemini-3-flash-preview` |
-| `AGENTTRUST_MODE` | `mock` (deterministic) or `live` (calls Gemini REST API). | `mock` |
+| `GROQ_API_KEY` | Optional Groq API key. Leave empty for mock mode. | `""` |
+| `GROQ_MODEL` | Groq model name for live mode (OpenAI-compatible chat completions). | `openai/gpt-oss-120b` |
+| `AGENTTRUST_MODE` | `mock` (deterministic) or `live` (calls Groq REST API). | `mock` |
 | `DATABASE_URL` | SQLAlchemy SQLite connection URL. | `sqlite:///./agenttrust.db` |
 
 Never commit `.env`, `secrets/`, `*.db`, `*.pem`, or `*.key`. All are listed in `.gitignore`.
@@ -84,15 +83,9 @@ Then open the dashboard: **http://127.0.0.1:8000/ui/**
 
 API docs: `http://127.0.0.1:8000/docs` · Health: `http://127.0.0.1:8000/health`
 
-The dashboard files are in `agenttrust/frontend/`. Do not open `index.html` by double-clicking it.
+The dashboard files are in `agenttrust/dashboard/` (`index.html`, `style.css`, `app.js`). Do not open `index.html` by double-clicking it.
 
-Pages: Overview · Agents (register, suspend, activate) · Tasks (no agent picker, Stop task) · Trust · Security lab · Audit log.
-
-**Optional backup dashboard (Streamlit),** in a second terminal while the backend is running:
-
-```powershell
-.\.venv\Scripts\streamlit.exe run agenttrust\dashboard\app.py
-```
+Pages: Overview · Agents (register, suspend, activate) · Tasks (live pipeline, no agent picker, Stop task) · Trust · Security lab · Audit log.
 
 ## 8. Run Tests (Mock Mode)
 
@@ -160,7 +153,10 @@ Peer reviews **never** directly inflate `reputation_score`.
 - **Subtle false claims with real citations:** Deterministic checks catch missing sections, malformed JSON, fabricated citations, off-topic content, duplicate sections, and banned absolute phrases — they cannot reliably fact-check a subtle false claim that uses an on-topic sentence and a real citation.
 - **Sybil attacks across different owners:** Participating agents under *different* `owner_id`s can have reviews recorded as `accepted` (separate IDs cannot prove separate real-world humans). Mitigated because peer reviews never directly change `reputation_score`.
 - **Fake accounts registered before a task:** Additional agents registered prior to discovery with matching capabilities can compete in tie-break selection by `(-reputation_score, agent_id)`.
-- **Live Gemini status:** Verified end-to-end with `gemini-3-flash-preview` (3-agent task completed in 15.1s, score `100/100`). Note: `gemini-3.8-flash` returned HTTP `503` (overloaded) and `gemini-2.5-flash` returned HTTP `404` during our test; mock mode remains the reliable default.
+- **Optional signing in normal workflow:** `_maybe_sign_and_validate` signs and verifies all 3 handoffs when local private keys exist in `secrets/demo_keys.json`; if an agent's key is missing, signing is silently skipped (`0` signed messages).
+- **No API authentication:** Endpoints have no login or API-key auth — anyone who can reach the server can register/suspend agents or run/stop tasks.
+- **Permission check scope:** `sign_messages` is enforced during message validation, not during discovery.
+- **Live Groq status:** Provider switched from Gemini to Groq (`openai/gpt-oss-120b` via `https://api.groq.com/openai/v1/chat/completions`); mock mode remains the reliable default for deterministic demos and tests.
 - **Note on repeated Bad-Work runs:** Each `attack_bad_work.py` run creates a new task, so running it twice penalizes the Analyst `-10.0` per task (`50 -> 40 -> 30`). Run `scripts\seed_demo.py --reset` to restore `50.0`.
 - **Local MVP scope:** Single-node SQLite, local file-based demo keys (`secrets/demo_keys.json`), no human login system.
-- **Future work:** Stronger semantic fact-checking against retrieved passages, owner verification/attestation, async cancellable worker processes, and persistent cross-session key management.
+- **Future work:** Mandatory signing for all workflow handoffs, API authentication, stronger semantic fact-checking against retrieved passages, owner verification/attestation, and async cancellable worker processes.
