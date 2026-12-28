@@ -40,17 +40,42 @@ Intentionally omitted: Docker, Redis, Qdrant, blockchain/tokens, multi-provider 
 
 ## 3. Prerequisites
 
-- Windows PowerShell (or POSIX shell equivalents)
-- Python 3.12+ (tested on Python 3.14.0)
+- Python **3.12 or newer** (tested on Python 3.14.0)
+- Check if Python is installed first (run in PowerShell):
+
+```powershell
+py --version
+```
+*(If `py` is not recognized, try `python --version`.)*
+
+If Python is **not** installed on the PC yet, install it once with:
+
+```powershell
+winget install -e --id Python.Python.3.12
+```
+*(Or download from https://www.python.org/downloads/ and check **"Add Python to PATH"** during setup. Close and reopen PowerShell after installing.)*
+
 - No Groq API key is required for mock mode, tests, or any of the three attacks.
 
 ## 4. Installation (from a clean copy)
 
+Open PowerShell inside the project folder (where `requirements.txt` is) and run **one line at a time**:
+
 ```powershell
-python -m venv .venv
+# 1. Create the virtual environment (use `python -m venv .venv` if `py` is unavailable)
+py -m venv .venv
+
+# 2. Install project dependencies
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 3. Create your local config file (defaults to mock mode, no API key needed)
 Copy-Item .env.example .env
 ```
+
+*Troubleshooting:*
+- If `python -m venv .venv` fails with *"Python was not found"* or opens the Microsoft Store, Python isn't installed or isn't on PATH — use `py -m venv .venv` or install Python from Step 3 above and reopen PowerShell.
+- On **macOS / Linux**, use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r requirements.txt`, and `cp .env.example .env`.
 
 ## 5. Environment Variables (`.env.example`)
 
